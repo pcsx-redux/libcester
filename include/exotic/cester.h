@@ -1439,7 +1439,7 @@ static __CESTER_INLINE__ int cester_print_result(TestCase cester_test_cases[], T
     \param y a value to compare to w
     \param z the expression to print in output
 */
-#define cester_assert_cmp_msg(w,x,y,z) cester_evaluate_expression(w x y, z, __FILE__, __LINE__)
+#define cester_assert_cmp_msg(w,x,y,z) cester_evaluate_expression((w) x (y), z, __FILE__, __LINE__)
 
 /**
     Compare two argument using the provided operator
@@ -1490,7 +1490,7 @@ static __CESTER_INLINE__ int cester_print_result(TestCase cester_test_cases[], T
     \param x the first expression to compare
     \param y the second expression to compare to the first expression
 */
-#define cester_assert_equal(x,y) cester_evaluate_expect_actual(x==y, 1, #x, #y, __FILE__, __LINE__)
+#define cester_assert_equal(x,y) cester_evaluate_expect_actual((x)==(y), 1, #x, #y, __FILE__, __LINE__)
 
 /**
     Assertion macro that passes if the two expression is not equal. 
@@ -1499,7 +1499,7 @@ static __CESTER_INLINE__ int cester_print_result(TestCase cester_test_cases[], T
     \param x the first expression to compare
     \param y the second expression to compare to the first expression
 */
-#define cester_assert_not_equal(x,y) cester_evaluate_expect_actual(x!=y, 0, #x, #y, __FILE__, __LINE__)
+#define cester_assert_not_equal(x,y) cester_evaluate_expect_actual((x)!=(y), 0, #x, #y, __FILE__, __LINE__)
 
 /**
     Compare two strings. If the comparison fails the test case 
@@ -1542,13 +1542,13 @@ static __CESTER_INLINE__ int cester_print_result(TestCase cester_test_cases[], T
 #define cester_assert_ptr_not_equal(x,y) cester_evaluate_expect_actual_ptr(x, y, 0, __FILE__, __LINE__)
 
 /* document the following, add 'compile time only' */
-#define __internal_cester_assert_cmp(w,x,y,z) (w x y, z, w, y, #x, __FILE__, __LINE__)
-#define __internal_cester_assert_eq(x,y,z) (x == y, "expected " #z ",%s received " #z, y, x, "", __FILE__, __LINE__)
-#define __internal_cester_assert_ne(x,y,z) (x != y, "not expecting " #z ",%s found " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_gt(x,y,z) (x > y, "expected value to be greater than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_ge(x,y,z) (x >= y, "expected value to be greater than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_lt(x,y,z) (x < y, "expected value to be lesser than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_le(x,y,z) (x <= y, "expected value to be lesser than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_cmp(w,x,y,z) ((w) x (y), z, w, y, #x, __FILE__, __LINE__)
+#define __internal_cester_assert_eq(x,y,z) ((x) == (y), "expected " #z ",%s received " #z, y, x, "", __FILE__, __LINE__)
+#define __internal_cester_assert_ne(x,y,z) ((x) != (y), "not expecting " #z ",%s found " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_gt(x,y,z) ((x) > (y), "expected value to be greater than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_ge(x,y,z) ((x) >= (y), "expected value to be greater than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_lt(x,y,z) ((x) < (y), "expected value to be lesser than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_le(x,y,z) ((x) <= (y), "expected value to be lesser than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
 
 /**
     Compare two char using the provided operator
