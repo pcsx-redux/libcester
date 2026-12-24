@@ -19,7 +19,10 @@ compare asert functions. For the sample macro below
 
 	__internal_cester_assert_cmp(1,==,2,"Check if 1 is equal to 2")
 	//expands to
-	(1 == 2, "Check if 1 is equal to 2", 1, 2, "==", __FILE__, __LINE__)
+	(__CESTER_OPERATOR__("=="), "Check if 1 is equal to 2", 1, 2, "==", __FILE__, __LINE__)
+
+The operands appear once in the expansion, so an operand with side effects is evaluated once. The 
+function that receives them does the comparison, in the type of its parameters. 
 
 The parameter signature above is then concatenated with the proper assert function e.g to 
 assert if 1 equal to 2 the function `cester_compare_int` is concatenated with the macro 
@@ -29,7 +32,7 @@ above.
 
 	CESTER_CONCAT(cester_compare_int, __internal_cester_assert_cmp(1,==,2,"Check if 1 is equal to 2"))
 	//expands to the function call
-	cester_compare_int (1 == 2, "Check if 1 is equal to 2", 1, 2, "==", __FILE__, __LINE__)
+	cester_compare_int (__CESTER_OPERATOR__("=="), "Check if 1 is equal to 2", 1, 2, "==", __FILE__, __LINE__)
 
 
 The combination of the __internal_cester_assert_cmp with various type assert function reduces 
@@ -43,7 +46,7 @@ format specifiers.
 
 	__internal_cester_assert_eq(1,2,%d)
 	//expands to 
-	(1 == 2, "expected %d,%s received %d", 1, 2, "", __FILE__, __LINE__)
+	(__CESTER_EQ__, "expected %d,%s received %d", 1, 2, "", __FILE__, __LINE__)
 
 
 Hence concating the parameter signature with the function name cester_compare_int result is 
@@ -52,11 +55,11 @@ Hence concating the parameter signature with the function name cester_compare_in
 
 	CESTER_CONCAT(cester_compare_int, __internal_cester_assert_eq(1,2,%d))
 	//expands to the function call
-	cester_compare_int (1 == 2, "expected %d,%s received %d", 1, 2, "", __FILE__, __LINE__)
+	cester_compare_int (__CESTER_EQ__, "expected %d,%s received %d", 1, 2, "", __FILE__, __LINE__)
 
 	CESTER_CONCAT(cester_compare_char, __internal_cester_assert_eq('a','a',%c))
 	//expands to the function call
-	cester_compare_char ('a' == 'a', "expected %c,%s received %c", 'a', 'b', "", __FILE__, __LINE__)
+	cester_compare_char (__CESTER_EQ__, "expected %c,%s received %c", 'a', 'b', "", __FILE__, __LINE__)
 
 
 The macros __internal_cester_assert_ne, __internal_cester_assert_gt, __internal_cester_assert_ge, 

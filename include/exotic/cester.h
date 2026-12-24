@@ -1542,13 +1542,24 @@ static __CESTER_INLINE__ int cester_print_result(TestCase cester_test_cases[], T
 #define cester_assert_ptr_not_equal(x,y) cester_evaluate_expect_actual_ptr(x, y, 0, __FILE__, __LINE__)
 
 /* document the following, add 'compile time only' */
-#define __internal_cester_assert_cmp(w,x,y,z) ((w) x (y), z, w, y, #x, __FILE__, __LINE__)
-#define __internal_cester_assert_eq(x,y,z) ((x) == (y), "expected " #z ",%s received " #z, y, x, "", __FILE__, __LINE__)
-#define __internal_cester_assert_ne(x,y,z) ((x) != (y), "not expecting " #z ",%s found " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_gt(x,y,z) ((x) > (y), "expected value to be greater than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_ge(x,y,z) ((x) >= (y), "expected value to be greater than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_lt(x,y,z) ((x) < (y), "expected value to be lesser than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
-#define __internal_cester_assert_le(x,y,z) ((x) <= (y), "expected value to be lesser than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __CESTER_EQ__ 0
+#define __CESTER_NE__ 1
+#define __CESTER_GT__ 2
+#define __CESTER_GE__ 3
+#define __CESTER_LT__ 4
+#define __CESTER_LE__ 5
+#define __CESTER_NOT_A_COMPARISON__ 6 /* any other operator: the assert fails */
+#define __CESTER_OPERATOR__(o) ((o)[0] == '=' ? __CESTER_EQ__ : (o)[0] == '!' ? __CESTER_NE__ : (o)[0] == '>' ? __CESTER_GT__ + ((o)[1] == '=') : (o)[0] == '<' ? __CESTER_LT__ + ((o)[1] == '=') : __CESTER_NOT_A_COMPARISON__)
+
+/* The operands of an assert can have side effects, so they appear once in each of these: the comparison 
+   itself is done by the function that the operands are passed to, in its parameter type. */
+#define __internal_cester_assert_cmp(w,x,y,z) (__CESTER_OPERATOR__(#x), z, w, y, #x, __FILE__, __LINE__)
+#define __internal_cester_assert_eq(x,y,z) (__CESTER_EQ__, "expected " #z ",%s received " #z, y, x, "", __FILE__, __LINE__)
+#define __internal_cester_assert_ne(x,y,z) (__CESTER_NE__, "not expecting " #z ",%s found " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_gt(x,y,z) (__CESTER_GT__, "expected value to be greater than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_ge(x,y,z) (__CESTER_GE__, "expected value to be greater than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_lt(x,y,z) (__CESTER_LT__, "expected value to be lesser than " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
+#define __internal_cester_assert_le(x,y,z) (__CESTER_LE__, "expected value to be lesser than or equal to " #z ",%s received " #z, x, y, "", __FILE__, __LINE__)
 
 /**
     Compare two char using the provided operator
@@ -2597,82 +2608,85 @@ static __CESTER_INLINE__ void cester_evaluate_expect_actual_ptr(void* ptr1, void
     }
 }
 
-static __CESTER_INLINE__ void cester_compare_char(int eval_result, char const* const expr, char first, char second, char const* const op, char const* const file_path, unsigned const line_num) {
+#define __CESTER_HOLDS__(c,a,b) ((c) == __CESTER_EQ__ ? (a) == (b) : (c) == __CESTER_NE__ ? (a) != (b) : (c) == __CESTER_GT__ ? (a) > (b) : \
+                                 (c) == __CESTER_GE__ ? (a) >= (b) : (c) == __CESTER_LT__ ? (a) < (b) : (c) == __CESTER_LE__ ? (a) <= (b) : 0)
+
+static __CESTER_INLINE__ void cester_compare_char(int comparison, char const* const expr, char first, char second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] = "";
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_uchar(int eval_result, char const* const expr, unsigned char first, unsigned char second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_uchar(int comparison, char const* const expr, unsigned char first, unsigned char second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_int(int eval_result, char const* const expr, int first, int second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_int(int comparison, char const* const expr, int first, int second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_uint(int eval_result, char const* const expr, unsigned int first, unsigned int second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_uint(int comparison, char const* const expr, unsigned int first, unsigned int second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_short(int eval_result, char const* const expr, short first, short second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_short(int comparison, char const* const expr, short first, short second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_ushort(int eval_result, char const* const expr, unsigned short first, unsigned short second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_ushort(int comparison, char const* const expr, unsigned short first, unsigned short second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_long(int eval_result, char const* const expr, long first, long second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_long(int comparison, char const* const expr, long first, long second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_ulong(int eval_result, char const* const expr, unsigned long first, unsigned long second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_ulong(int comparison, char const* const expr, unsigned long first, unsigned long second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_llong(int eval_result, char const* const expr, __CESTER_LONG_LONG__ first, __CESTER_LONG_LONG__ second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_llong(int comparison, char const* const expr, __CESTER_LONG_LONG__ first, __CESTER_LONG_LONG__ second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_ullong(int eval_result, char const* const expr, unsigned __CESTER_LONG_LONG__ first, unsigned __CESTER_LONG_LONG__ second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_ullong(int comparison, char const* const expr, unsigned __CESTER_LONG_LONG__ first, unsigned __CESTER_LONG_LONG__ second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_float(int eval_result, char const* const expr, float first, float second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_float(int comparison, char const* const expr, float first, float second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_double(int eval_result, char const* const expr, double first, double second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_double(int comparison, char const* const expr, double first, double second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
-static __CESTER_INLINE__ void cester_compare_ldouble(int eval_result, char const* const expr, long double first, long double second, char const* const op, char const* const file_path, unsigned const line_num) {
+static __CESTER_INLINE__ void cester_compare_ldouble(int comparison, char const* const expr, long double first, long double second, char const* const op, char const* const file_path, unsigned const line_num) {
     char expression[2048] ;
     cester_sprintf3(expression, 2048, expr, second, op, first);
-    cester_evaluate_expression(eval_result, (char*)expression, file_path, line_num);
+    cester_evaluate_expression(__CESTER_HOLDS__(comparison, first, second), (char*)expression, file_path, line_num);
 }
 
 #ifndef __STDC_VERSION__
